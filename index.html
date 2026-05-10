@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>eTroy API Explorer | OIDC Testing Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <h1>eTroy API Explorer</h1>
+      </div>
+      <div class="header-actions">
+        <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
+          <label>Base URL:</label>
+          <input type="text" id="baseUrlInput" value="/api" style="padding: 0.4rem; font-size: 0.8rem; width: 220px;">
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <aside class="sidebar">
+        <section>
+          <h2 class="sidebar-group-title">Admin Module</h2>
+          <ul class="endpoint-list" id="adminEndpoints">
+            <!-- Populated by JS -->
+          </ul>
+        </section>
+        
+        <section>
+          <h2 class="sidebar-group-title">OIDC Module</h2>
+          <ul class="endpoint-list" id="oidcEndpoints">
+            <!-- Populated by JS -->
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="sidebar-group-title">Public / System</h2>
+          <ul class="endpoint-list" id="systemEndpoints">
+            <!-- Populated by JS -->
+          </ul>
+        </section>
+      </aside>
+
+      <section class="content">
+        <div class="panel request-panel">
+          <div class="panel-title">
+            Request Builder
+            <span id="activeEndpointName" style="font-size: 0.8rem; font-weight: normal; color: var(--text-dim);"></span>
+          </div>
+          
+          <div class="request-url-bar">
+            <span id="methodBadge" class="method-tag method-get">GET</span>
+            <input type="text" id="requestUrl" placeholder="/api/endpoint">
+            <button class="btn btn-primary" id="sendBtn">Send</button>
+          </div>
+
+          <div class="form-group">
+            <label>Headers (JSON)</label>
+            <textarea id="requestHeaders" rows="4">{
+  "Content-Type": "application/json",
+  "x-admin-sub": "admin-123"
+}</textarea>
+          </div>
+
+          <div class="form-group" id="bodyGroup">
+            <label>Body (JSON)</label>
+            <textarea id="requestBody" rows="8">{
+}</textarea>
+          </div>
+        </div>
+
+        <div class="panel response-panel">
+          <div class="panel-title">
+            Response
+            <div class="response-status" id="responseStatusArea" style="display: none;">
+              <span class="status-badge" id="statusBadge">200 OK</span>
+              <span id="responseTime" style="font-size: 0.75rem; color: var(--text-dim);">124ms</span>
+            </div>
+          </div>
+
+          <div class="response-body" id="responseBody">
+            Click "Send" to see response...
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
