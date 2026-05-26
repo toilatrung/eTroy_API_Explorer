@@ -2,93 +2,213 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>eTroy API Explorer | OIDC Testing Tool</title>
+    <title>eTroy OIDC API Explorer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   </head>
   <body>
-    <header>
-      <div class="logo">
-        <h1>eTroy API Explorer</h1>
-      </div>
-      <div class="header-actions">
-        <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
-          <label>Base URL:</label>
-          <input type="text" id="baseUrlInput" value="/api" style="padding: 0.4rem; font-size: 0.8rem; width: 220px;">
-        </div>
-      </div>
-    </header>
-
-    <main class="main-container">
-      <aside class="sidebar">
-        <section>
-          <h2 class="sidebar-group-title">Admin Module</h2>
-          <ul class="endpoint-list" id="adminEndpoints">
-            <!-- Populated by JS -->
-          </ul>
-        </section>
-        
-        <section>
-          <h2 class="sidebar-group-title">OIDC Module</h2>
-          <ul class="endpoint-list" id="oidcEndpoints">
-            <!-- Populated by JS -->
-          </ul>
-        </section>
-
-        <section>
-          <h2 class="sidebar-group-title">Public / System</h2>
-          <ul class="endpoint-list" id="systemEndpoints">
-            <!-- Populated by JS -->
-          </ul>
-        </section>
-      </aside>
-
-      <section class="content">
-        <div class="panel request-panel">
-          <div class="panel-title">
-            Request Builder
-            <span id="activeEndpointName" style="font-size: 0.8rem; font-weight: normal; color: var(--text-dim);"></span>
-          </div>
-          
-          <div class="request-url-bar">
-            <span id="methodBadge" class="method-tag method-get">GET</span>
-            <input type="text" id="requestUrl" placeholder="/api/endpoint">
-            <button class="btn btn-primary" id="sendBtn">Send</button>
-          </div>
-
-          <div class="form-group">
-            <label>Headers (JSON)</label>
-            <textarea id="requestHeaders" rows="4">{
-  "Content-Type": "application/json",
-  "x-admin-sub": "admin-123"
-}</textarea>
-          </div>
-
-          <div class="form-group" id="bodyGroup">
-            <label>Body (JSON)</label>
-            <textarea id="requestBody" rows="8">{
-}</textarea>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="/favicon.svg" alt="" class="brand-mark">
+          <div>
+            <h1>eTroy OIDC API Explorer</h1>
+            <p>Endpoint cases for discovery, authorization, token, admin and system checks</p>
           </div>
         </div>
-
-        <div class="panel response-panel">
-          <div class="panel-title">
-            Response
-            <div class="response-status" id="responseStatusArea" style="display: none;">
-              <span class="status-badge" id="statusBadge">200 OK</span>
-              <span id="responseTime" style="font-size: 0.75rem; color: var(--text-dim);">124ms</span>
-            </div>
-          </div>
-
-          <div class="response-body" id="responseBody">
-            Click "Send" to see response...
-          </div>
+        <div class="topbar-env">
+          <label for="baseUrlInput">Base URL</label>
+          <input type="text" id="baseUrlInput" autocomplete="off">
         </div>
-      </section>
-    </main>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar">
+          <div class="sidebar-search">
+            <label for="caseSearch">Cases</label>
+            <input type="search" id="caseSearch" placeholder="Search endpoint">
+          </div>
+          <nav id="endpointGroups" class="endpoint-groups" aria-label="API endpoint cases"></nav>
+        </aside>
+
+        <section class="content">
+          <div class="request-column">
+            <section class="panel env-panel">
+              <div class="panel-title">
+                <div>
+                  <h2>Environment</h2>
+                  <p>Stored locally in this browser</p>
+                </div>
+              </div>
+
+              <div class="env-grid">
+                <label>
+                  <span>Admin Sub</span>
+                  <input type="text" id="adminSubInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Client ID</span>
+                  <input type="text" id="clientIdInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Client Secret</span>
+                  <input type="password" id="clientSecretInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Access Token</span>
+                  <input type="password" id="accessTokenInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>ID Token</span>
+                  <input type="password" id="idTokenInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Refresh Token</span>
+                  <input type="password" id="refreshTokenInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Redirect URI</span>
+                  <input type="text" id="redirectUriInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Logout Redirect URI</span>
+                  <input type="text" id="postLogoutRedirectUriInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Authorization Code</span>
+                  <input type="text" id="authorizationCodeInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Code Verifier</span>
+                  <input type="text" id="codeVerifierInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Code Challenge</span>
+                  <input type="text" id="codeChallengeInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>State</span>
+                  <input type="text" id="stateInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Nonce</span>
+                  <input type="text" id="nonceInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>User Email</span>
+                  <input type="email" id="userEmailInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>User Password</span>
+                  <input type="password" id="userPasswordInput" autocomplete="off">
+                </label>
+                <label>
+                  <span>Subject</span>
+                  <input type="text" id="subjectInput" autocomplete="off">
+                </label>
+              </div>
+            </section>
+
+            <section class="panel request-panel">
+              <div class="panel-title endpoint-heading">
+                <div>
+                  <h2 id="activeEndpointName">Request</h2>
+                  <p id="activeEndpointDescription"></p>
+                </div>
+                <span id="methodBadge" class="method-tag method-get">GET</span>
+              </div>
+
+              <div class="request-url-bar">
+                <input type="text" id="requestUrl" autocomplete="off" spellcheck="false">
+                <button class="btn btn-primary" id="sendBtn">Send</button>
+              </div>
+
+              <div class="form-grid">
+                <label class="form-group">
+                  <span>Path Params (JSON)</span>
+                  <textarea id="requestPathParams" rows="5" spellcheck="false">{}</textarea>
+                </label>
+                <label class="form-group">
+                  <span>Query Params (JSON)</span>
+                  <textarea id="requestQuery" rows="5" spellcheck="false">{}</textarea>
+                </label>
+              </div>
+
+              <label class="form-group">
+                <span>Headers (JSON)</span>
+                <textarea id="requestHeaders" rows="5" spellcheck="false">{}</textarea>
+              </label>
+
+              <div class="form-row">
+                <label class="content-type-control">
+                  <span>Body Type</span>
+                  <select id="contentTypeSelect">
+                    <option value="json">JSON</option>
+                    <option value="form">Form URL Encoded</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="form-group" id="bodyGroup">
+                <span>Body (JSON)</span>
+                <textarea id="requestBody" rows="10" spellcheck="false">{}</textarea>
+              </label>
+
+              <div class="action-bar">
+                <button class="btn btn-secondary" id="authorizeOpenBtn" hidden>Open URL</button>
+                <button class="btn btn-secondary" id="curlBtn">Copy cURL</button>
+                <button class="btn btn-ghost" id="resetBtn">Reset Case</button>
+              </div>
+            </section>
+          </div>
+
+          <div class="response-column">
+            <section class="panel response-panel">
+              <div class="panel-title response-title">
+                <div>
+                  <h2>Response</h2>
+                  <p>Body and response headers</p>
+                </div>
+                <div class="response-status" id="responseStatusArea" hidden>
+                  <span class="status-badge" id="statusBadge">200 OK</span>
+                  <span id="responseTime">0ms</span>
+                  <span id="responseSize">0 B</span>
+                </div>
+              </div>
+
+              <div class="response-tools">
+                <button class="btn btn-secondary" id="copyResponseBtn">Copy Body</button>
+              </div>
+
+              <div class="code-tabs">
+                <div>
+                  <span>Headers</span>
+                  <pre id="responseHeaders" class="code-box small-code">{}</pre>
+                </div>
+                <div>
+                  <span>Body</span>
+                  <pre id="responseBody" class="code-box">Select a case and send a request.</pre>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel history-panel">
+              <div class="panel-title history-title">
+                <div>
+                  <h2>Run History</h2>
+                  <p>Latest 20 requests</p>
+                </div>
+                <button class="btn btn-ghost" id="clearHistoryBtn">Clear</button>
+              </div>
+              <ul class="history-list" id="historyList"></ul>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
