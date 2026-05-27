@@ -14,3 +14,7 @@ An OIDC and Admin API testing console for eTroy, built with Vite and Vanilla JS.
 2. Run `npm install` (if not already done).
 3. Run `npm run dev`.
 4. Open the displayed URL in your browser.
+
+## Testing Guide
+
+See [API_TESTING_GUIDELINE.md](./API_TESTING_GUIDELINE.md) for the recommended manual testing workflow, pass/fail criteria, and notes for the 87 OIDC/API cases.

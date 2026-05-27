@@ -1,322 +1,427 @@
 import './style.css'
 
-const STORAGE_KEY = 'etroy-api-explorer-state'
+const STORAGE_KEY = 'etroy-api-explorer-state-v2'
 
-const endpointGroups = [
-  {
-    id: 'discovery',
-    title: 'OIDC Discovery',
-    endpoints: [
-      {
-        id: 'well-known-openid',
-        name: 'OpenID Configuration',
-        method: 'GET',
-        path: '/.well-known/openid-configuration',
-        description: 'Issuer metadata, supported grants, scopes, claims and endpoint URLs.',
-      },
-      {
-        id: 'jwks',
-        name: 'JSON Web Key Set',
-        method: 'GET',
-        path: '/.well-known/jwks.json',
-        description: 'Public signing keys used to validate ID token and access token JWTs.',
-      },
-    ],
-  },
-  {
-    id: 'authorization',
-    title: 'Authorization Flow',
-    endpoints: [
-      {
-        id: 'authorize-code',
-        name: 'Authorize Code',
-        method: 'GET',
-        path: '/oidc/authorize',
-        description: 'Builds the browser authorization URL for Authorization Code + PKCE.',
-        query: {
-          response_type: 'code',
-          client_id: '{{clientId}}',
-          redirect_uri: '{{redirectUri}}',
-          scope: 'openid profile email offline_access',
-          state: '{{state}}',
-          nonce: '{{nonce}}',
-          code_challenge: '{{codeChallenge}}',
-          code_challenge_method: 'S256',
-        },
-      },
-      {
-        id: 'token-code',
-        name: 'Token Exchange',
-        method: 'POST',
-        path: '/oidc/token',
-        description: 'Exchanges authorization code for tokens.',
-        contentType: 'form',
-        body: {
-          grant_type: 'authorization_code',
-          code: '{{authorizationCode}}',
-          redirect_uri: '{{redirectUri}}',
-          client_id: '{{clientId}}',
-          code_verifier: '{{codeVerifier}}',
-        },
-      },
-      {
-        id: 'token-refresh',
-        name: 'Refresh Token',
-        method: 'POST',
-        path: '/oidc/token',
-        description: 'Refreshes access token using a refresh token.',
-        contentType: 'form',
-        body: {
-          grant_type: 'refresh_token',
-          refresh_token: '{{refreshToken}}',
-          client_id: '{{clientId}}',
-        },
-      },
-      {
-        id: 'client-credentials',
-        name: 'Client Credentials',
-        method: 'POST',
-        path: '/oidc/token',
-        description: 'Machine-to-machine token request for confidential clients.',
-        contentType: 'form',
-        body: {
-          grant_type: 'client_credentials',
-          client_id: '{{clientId}}',
-          client_secret: '{{clientSecret}}',
-          scope: 'api.read',
-        },
-      },
-    ],
-  },
-  {
-    id: 'token-ops',
-    title: 'Token Operations',
-    endpoints: [
-      {
-        id: 'userinfo',
-        name: 'UserInfo',
-        method: 'GET',
-        path: '/oidc/userinfo',
-        description: 'Returns claims for the current access token.',
-        auth: true,
-      },
-      {
-        id: 'introspect',
-        name: 'Introspect Token',
-        method: 'POST',
-        path: '/oidc/introspect',
-        description: 'Checks whether an access or refresh token is active.',
-        contentType: 'form',
-        body: {
-          token: '{{accessToken}}',
-          token_type_hint: 'access_token',
-          client_id: '{{clientId}}',
-          client_secret: '{{clientSecret}}',
-        },
-      },
-      {
-        id: 'revoke',
-        name: 'Revoke Token',
-        method: 'POST',
-        path: '/oidc/revoke',
-        description: 'Revokes access or refresh token.',
-        contentType: 'form',
-        body: {
-          token: '{{refreshToken}}',
-          token_type_hint: 'refresh_token',
-          client_id: '{{clientId}}',
-          client_secret: '{{clientSecret}}',
-        },
-      },
-      {
-        id: 'logout',
-        name: 'RP Logout',
-        method: 'GET',
-        path: '/oidc/logout',
-        description: 'Builds relying-party initiated logout URL.',
-        query: {
-          id_token_hint: '{{idToken}}',
-          post_logout_redirect_uri: '{{postLogoutRedirectUri}}',
-          state: '{{state}}',
-        },
-      },
-    ],
-  },
-  {
-    id: 'admin-clients',
-    title: 'Admin Clients',
-    endpoints: [
-      {
-        id: 'list-clients',
-        name: 'List Clients',
-        method: 'GET',
-        path: '/admin/clients',
-        description: 'Lists registered OIDC clients.',
-        admin: true,
-      },
-      {
-        id: 'create-client',
-        name: 'Create Client',
-        method: 'POST',
-        path: '/admin/clients',
-        description: 'Creates an OIDC client registration.',
-        admin: true,
-        body: {
-          clientId: '{{clientId}}',
-          name: 'eTroy Web Portal',
-          redirectUris: ['{{redirectUri}}'],
-          postLogoutRedirectUris: ['{{postLogoutRedirectUri}}'],
-          allowedScopes: ['openid', 'profile', 'email', 'offline_access'],
-          grantTypes: ['authorization_code', 'refresh_token'],
-          tokenEndpointAuthMethod: 'client_secret_post',
-        },
-      },
-      {
-        id: 'get-client',
-        name: 'Get Client',
-        method: 'GET',
-        path: '/admin/clients/{clientId}',
-        description: 'Reads one OIDC client by clientId.',
-        admin: true,
-        pathParams: {
-          clientId: '{{clientId}}',
-        },
-      },
-      {
-        id: 'update-client',
-        name: 'Update Client',
-        method: 'PUT',
-        path: '/admin/clients/{clientId}',
-        description: 'Updates redirect URIs, scopes and grant settings.',
-        admin: true,
-        pathParams: {
-          clientId: '{{clientId}}',
-        },
-        body: {
-          name: 'eTroy Web Portal',
-          redirectUris: ['{{redirectUri}}'],
-          postLogoutRedirectUris: ['{{postLogoutRedirectUri}}'],
-          allowedScopes: ['openid', 'profile', 'email', 'offline_access'],
-          grantTypes: ['authorization_code', 'refresh_token'],
-        },
-      },
-      {
-        id: 'rotate-secret',
-        name: 'Rotate Client Secret',
-        method: 'POST',
-        path: '/admin/clients/{clientId}/rotate-secret',
-        description: 'Rotates confidential client secret.',
-        admin: true,
-        pathParams: {
-          clientId: '{{clientId}}',
-        },
-      },
-      {
-        id: 'delete-client',
-        name: 'Delete Client',
-        method: 'DELETE',
-        path: '/admin/clients/{clientId}',
-        description: 'Deletes one OIDC client registration.',
-        admin: true,
-        pathParams: {
-          clientId: '{{clientId}}',
-        },
-      },
-    ],
-  },
-  {
-    id: 'admin-users',
-    title: 'Admin Users',
-    endpoints: [
-      {
-        id: 'create-user',
-        name: 'Create User',
-        method: 'POST',
-        path: '/admin/users',
-        description: 'Creates a local user for login and claims testing.',
-        admin: true,
-        body: {
-          email: '{{userEmail}}',
-          password: '{{userPassword}}',
-          name: 'API Explorer User',
-          emailVerified: true,
-        },
-      },
-      {
-        id: 'get-user',
-        name: 'Get User',
-        method: 'GET',
-        path: '/admin/users/{sub}',
-        description: 'Reads a user by subject identifier.',
-        admin: true,
-        pathParams: {
-          sub: '{{subject}}',
-        },
-      },
-      {
-        id: 'disable-user',
-        name: 'Disable User',
-        method: 'POST',
-        path: '/admin/users/{sub}/disable',
-        description: 'Disables login for a user.',
-        admin: true,
-        pathParams: {
-          sub: '{{subject}}',
-        },
-      },
-      {
-        id: 'enable-user',
-        name: 'Enable User',
-        method: 'POST',
-        path: '/admin/users/{sub}/enable',
-        description: 'Enables login for a user.',
-        admin: true,
-        pathParams: {
-          sub: '{{subject}}',
-        },
-      },
-    ],
-  },
-  {
-    id: 'system',
-    title: 'System',
-    endpoints: [
-      {
-        id: 'health',
-        name: 'Health Check',
-        method: 'GET',
-        path: '/health',
-        description: 'Checks service liveness.',
-      },
-      {
-        id: 'ready',
-        name: 'Readiness Check',
-        method: 'GET',
-        path: '/ready',
-        description: 'Checks dependencies required to serve traffic.',
-      },
-    ],
-  },
-]
+const validAuthorizeQuery = {
+  response_type: 'code',
+  client_id: '{{clientId}}',
+  redirect_uri: '{{redirectUri}}',
+  scope: 'openid profile email offline_access',
+  state: '{{state}}',
+  nonce: '{{nonce}}',
+  code_challenge: '{{codeChallenge}}',
+  code_challenge_method: 'S256',
+}
+
+const tokenCodeBody = {
+  grant_type: 'authorization_code',
+  code: '{{authorizationCode}}',
+  redirect_uri: '{{redirectUri}}',
+  client_id: '{{clientId}}',
+  code_verifier: '{{codeVerifier}}',
+}
+
+const refreshTokenBody = {
+  grant_type: 'refresh_token',
+  refresh_token: '{{refreshToken}}',
+  client_id: '{{clientId}}',
+}
+
+const clientCreateBody = {
+  name: 'API Explorer Client',
+  redirectUris: ['{{redirectUri}}'],
+  postLogoutRedirectUris: ['{{postLogoutRedirectUri}}'],
+  allowedScopes: ['openid', 'profile', 'email', 'offline_access'],
+  grantTypes: ['authorization_code', 'refresh_token'],
+  responseTypes: ['code'],
+}
+
+const clientUpdateBody = {
+  name: 'API Explorer Client Updated',
+  redirectUris: ['{{redirectUri}}'],
+  postLogoutRedirectUris: ['{{postLogoutRedirectUri}}'],
+  allowedScopes: ['openid', 'profile', 'email', 'offline_access'],
+  grantTypes: ['authorization_code', 'refresh_token'],
+  responseTypes: ['code'],
+}
+
+const withoutKeys = (source, keys) =>
+  Object.fromEntries(Object.entries(source).filter(([key]) => !keys.includes(key)))
+
+const caseDescription = (expected, actual = 'Passed in the supplied report.') =>
+  `Expected: ${expected} Actual: ${actual}`
+
+const tc = (no, group, name, method, path, expected, config = {}) => ({
+  id: `tc-${String(no).padStart(2, '0')}`,
+  name: `${String(no).padStart(2, '0')} ${name}`,
+  method,
+  path,
+  description: caseDescription(expected, config.actual),
+  group,
+  ...config,
+})
+
+const groupCases = (cases) => {
+  const groups = []
+  cases.forEach((endpoint) => {
+    let group = groups.find((item) => item.title === endpoint.group)
+    if (!group) {
+      group = {
+        id: endpoint.group.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        title: endpoint.group,
+        endpoints: [],
+      }
+      groups.push(group)
+    }
+    const { group: _group, ...cleanEndpoint } = endpoint
+    group.endpoints.push(cleanEndpoint)
+  })
+  return groups
+}
+
+const endpointGroups = groupCases([
+  tc(1, 'Identity & Login', 'Create User', 'POST', '/register', 'Create user returns 200/201 and safe user fields.', {
+    body: { email: '{{userEmail}}', password: '{{userPassword}}', name: 'API Explorer User' },
+  }),
+  tc(2, 'Identity & Login', 'Duplicate Email Rejected', 'POST', '/register', 'Duplicate email returns controlled 400/409 without internals.', {
+    body: { email: '{{userEmail}}', password: '{{userPassword}}', name: 'Duplicate User' },
+  }),
+  tc(3, 'Identity & Login', 'Valid Login', 'POST', '/login', 'Valid credentials return sanitized identity only.', {
+    body: { email: '{{userEmail}}', password: '{{userPassword}}' },
+  }),
+  tc(4, 'Identity & Login', 'Wrong Password', 'POST', '/login', 'Wrong password returns generic 401 credential error.', {
+    body: { email: '{{userEmail}}', password: '{{wrongPassword}}' },
+  }),
+  tc(5, 'Identity & Login', 'Unknown Email', 'POST', '/login', 'Unknown email returns generic 401 credential error.', {
+    body: { email: '{{unknownEmail}}', password: '{{userPassword}}' },
+  }),
+  tc(6, 'Identity & Login', 'Invalid Login Input', 'POST', '/login', 'Invalid login input returns controlled 400 validation error.', {
+    body: { email: 'not-an-email', password: '' },
+  }),
+  tc(7, 'Verification & Reset', 'Request Email Verification', 'POST', '/verification/request', 'Request is accepted without exposing raw token or hash.', {
+    body: { userId: '{{subject}}' },
+  }),
+  tc(8, 'Verification & Reset', 'Confirm Email Verification', 'POST', '/verification/confirm', 'Valid token confirms verification without exposing token data.', {
+    body: { token: '{{verificationToken}}' },
+  }),
+  tc(9, 'Verification & Reset', 'Reuse Verification Token', 'POST', '/verification/confirm', 'Reused verification token is rejected with controlled error.', {
+    body: { token: '{{verificationToken}}' },
+  }),
+  tc(10, 'Verification & Reset', 'Expired Verification Token', 'POST', '/verification/confirm', 'Expired verification token is rejected with controlled error.', {
+    body: { token: '{{expiredVerificationToken}}' },
+  }),
+  tc(11, 'Verification & Reset', 'Request Password Reset', 'POST', '/password-reset/request', 'Password reset request is accepted without exposing token data.', {
+    body: { email: '{{userEmail}}' },
+  }),
+  tc(12, 'Verification & Reset', 'Password Reset Unknown Email', 'POST', '/password-reset/request', 'Unknown email behavior is non-revealing.', {
+    body: { email: '{{unknownEmail}}' },
+  }),
+  tc(13, 'Verification & Reset', 'Confirm Password Reset', 'POST', '/password-reset/confirm', 'Valid reset token updates password without exposing token data.', {
+    body: { token: '{{passwordResetToken}}', newPassword: '{{newPassword}}' },
+  }),
+  tc(14, 'Verification & Reset', 'Login With New Password', 'POST', '/login', 'Login succeeds with the new password after reset.', {
+    body: { email: '{{userEmail}}', password: '{{newPassword}}' },
+  }),
+  tc(15, 'Verification & Reset', 'Reuse Password Reset Token', 'POST', '/password-reset/confirm', 'Reused reset token is rejected.', {
+    body: { token: '{{passwordResetToken}}', newPassword: '{{newPassword}}' },
+  }),
+  tc(16, 'Verification & Reset', 'Expired Password Reset Token', 'POST', '/password-reset/confirm', 'Expired reset token is rejected.', {
+    body: { token: '{{expiredPasswordResetToken}}', newPassword: '{{newPassword}}' },
+  }),
+  tc(17, 'Authorization & Tokens', 'Valid Authorization Request', 'GET', '/authorize', 'Valid OIDC authorization request passes validation.', {
+    query: validAuthorizeQuery,
+  }),
+  tc(18, 'Authorization & Tokens', 'Missing Response Type', 'GET', '/authorize', 'Missing response_type returns controlled error.', {
+    query: withoutKeys(validAuthorizeQuery, ['response_type']),
+  }),
+  tc(19, 'Authorization & Tokens', 'Invalid Response Type', 'GET', '/authorize', 'Unsupported response type is rejected.', {
+    query: { ...validAuthorizeQuery, response_type: 'token' },
+  }),
+  tc(20, 'Authorization & Tokens', 'Invalid Client ID', 'GET', '/authorize', 'Unknown or invalid client is rejected.', {
+    query: { ...validAuthorizeQuery, client_id: '{{invalidClientId}}' },
+  }),
+  tc(21, 'Authorization & Tokens', 'Invalid Redirect URI', 'GET', '/authorize', 'Unregistered redirect URI is rejected.', {
+    query: { ...validAuthorizeQuery, redirect_uri: '{{invalidRedirectUri}}' },
+  }),
+  tc(22, 'Authorization & Tokens', 'Missing PKCE Challenge', 'GET', '/authorize', 'Missing code_challenge is rejected.', {
+    query: withoutKeys(validAuthorizeQuery, ['code_challenge']),
+  }),
+  tc(23, 'Authorization & Tokens', 'Invalid PKCE Method', 'GET', '/authorize', 'Non-S256 PKCE method is rejected.', {
+    query: { ...validAuthorizeQuery, code_challenge_method: 'plain' },
+  }),
+  tc(24, 'Authorization & Tokens', 'Continue Authorization', 'POST', '/authorize/decision', 'Valid continuation issues authorization code or redirect result.', {
+    body: { interaction_id: '{{interactionId}}', decision: 'approve' },
+  }),
+  tc(25, 'Authorization & Tokens', 'Continue Auth Wrong Password', 'POST', '/authorize/decision', 'Invalid continuation credentials are rejected without leaking details.', {
+    body: { interaction_id: '{{interactionId}}', decision: 'deny' },
+  }),
+  tc(26, 'Authorization & Tokens', 'Token Exchange', 'POST', '/token', 'Valid authorization code exchange returns token response.', {
+    contentType: 'form',
+    body: tokenCodeBody,
+  }),
+  tc(27, 'Authorization & Tokens', 'Invalid Token Exchange', 'POST', '/token', 'Invalid, missing, reused, expired code or PKCE mismatch is rejected.', {
+    contentType: 'form',
+    body: { ...tokenCodeBody, code: '{{invalidAuthorizationCode}}' },
+  }),
+  tc(28, 'Authorization & Tokens', 'JWT Access Token', 'POST', '/token', 'Token response includes JWT access token.', {
+    contentType: 'form',
+    body: tokenCodeBody,
+  }),
+  tc(29, 'Authorization & Tokens', 'ID Token', 'POST', '/token', 'Token response includes signed ID Token.', {
+    contentType: 'form',
+    body: tokenCodeBody,
+  }),
+  tc(30, 'Authorization & Tokens', 'UserInfo Valid Token', 'GET', '/userinfo', 'Valid access token returns allowed claims.', {
+    auth: true,
+  }),
+  tc(31, 'Authorization & Tokens', 'UserInfo Invalid JWT', 'GET', '/userinfo', 'Invalid JWT is rejected.', {
+    headers: { Authorization: 'Bearer {{invalidJwt}}' },
+  }),
+  tc(32, 'Authorization & Tokens', 'UserInfo No Authorization', 'GET', '/userinfo', 'Missing authorization header is rejected.'),
+  tc(33, 'Authorization & Tokens', 'Refresh Token Issued', 'POST', '/token', 'Authorization-code exchange returns refresh token when expected.', {
+    contentType: 'form',
+    body: tokenCodeBody,
+  }),
+  tc(34, 'Authorization & Tokens', 'Refresh Token Grant', 'POST', '/token', 'Valid refresh token returns a new access token.', {
+    contentType: 'form',
+    body: refreshTokenBody,
+  }),
+  tc(35, 'Authorization & Tokens', 'Missing Refresh Token', 'POST', '/token', 'Missing refresh token is rejected.', {
+    contentType: 'form',
+    body: withoutKeys(refreshTokenBody, ['refresh_token']),
+  }),
+  tc(36, 'Authorization & Tokens', 'Invalid Refresh Token', 'POST', '/token', 'Invalid refresh token is rejected without exposing internals.', {
+    contentType: 'form',
+    body: { ...refreshTokenBody, refresh_token: '{{invalidRefreshToken}}' },
+  }),
+  tc(37, 'Authorization & Tokens', 'Client Mismatch Refresh', 'POST', '/token', 'Refresh token bound to another client is rejected.', {
+    contentType: 'form',
+    body: { ...refreshTokenBody, client_id: '{{otherClientId}}' },
+  }),
+  tc(38, 'Authorization & Tokens', 'Refresh Token Rotation', 'POST', '/token', 'Refresh succeeds and rotates refresh token.', {
+    contentType: 'form',
+    body: refreshTokenBody,
+  }),
+  tc(39, 'Authorization & Tokens', 'Old Refresh Token Reuse', 'POST', '/token', 'Reuse of old refresh token is rejected.', {
+    contentType: 'form',
+    body: refreshTokenBody,
+  }),
+  tc(40, 'Authorization & Tokens', 'Compromised Token Family', 'POST', '/token', 'Reuse detection blocks compromised token family.', {
+    contentType: 'form',
+    body: refreshTokenBody,
+  }),
+  tc(41, 'Authorization & Tokens', 'Concurrent Refresh Check', 'POST', '/token', 'Concurrent refresh behavior is controlled.', {
+    contentType: 'form',
+    body: refreshTokenBody,
+  }),
+  tc(42, 'Token Lifecycle', 'Introspect Active Token', 'POST', '/introspect', 'Active refresh token returns active status.', {
+    contentType: 'form',
+    body: { token: '{{refreshToken}}', token_type_hint: 'refresh_token', client_id: '{{clientId}}' },
+  }),
+  tc(43, 'Token Lifecycle', 'Revoke Refresh Token', 'POST', '/revoke', 'Refresh token is revoked successfully.', {
+    contentType: 'form',
+    body: { token: '{{refreshToken}}', token_type_hint: 'refresh_token', client_id: '{{clientId}}' },
+  }),
+  tc(44, 'Token Lifecycle', 'Revoked Refresh Reuse', 'POST', '/token', 'Revoked refresh token cannot be used.', {
+    contentType: 'form',
+    body: refreshTokenBody,
+  }),
+  tc(45, 'Token Lifecycle', 'Introspect Revoked Token', 'POST', '/introspect', 'Revoked token returns inactive.', {
+    contentType: 'form',
+    body: { token: '{{refreshToken}}', token_type_hint: 'refresh_token', client_id: '{{clientId}}' },
+  }),
+  tc(46, 'Token Lifecycle', 'Introspect Invalid Token', 'POST', '/introspect', 'Invalid token returns inactive without revealing internals.', {
+    contentType: 'form',
+    body: { token: '{{invalidRefreshToken}}', token_type_hint: 'refresh_token', client_id: '{{clientId}}' },
+  }),
+  tc(47, 'Token Lifecycle', 'Revoke Unknown Token', 'POST', '/revoke', 'Unknown token revoke is non-revealing or idempotent.', {
+    contentType: 'form',
+    body: { token: '{{invalidRefreshToken}}', token_type_hint: 'refresh_token', client_id: '{{clientId}}' },
+  }),
+  tc(48, 'Sessions & Logout', 'Start Auth Session', 'GET', '/authorize', 'Authorization flow can start and prepare session behavior.', {
+    query: validAuthorizeQuery,
+  }),
+  tc(49, 'Sessions & Logout', 'Create Session', 'POST', '/login', 'Valid continuation creates session cookie.', {
+    body: { email: '{{userEmail}}', password: '{{userPassword}}' },
+  }),
+  tc(50, 'Sessions & Logout', 'SSO Reuse', 'GET', '/authorize', 'Active session allows SSO reuse.', {
+    query: validAuthorizeQuery,
+  }),
+  tc(51, 'Sessions & Logout', 'SSO Invalid Client Guard', 'GET', '/authorize', 'SSO does not bypass invalid client validation.', {
+    query: { ...validAuthorizeQuery, client_id: '{{invalidClientId}}' },
+  }),
+  tc(52, 'Sessions & Logout', 'SSO Invalid Redirect Guard', 'GET', '/authorize', 'SSO does not bypass redirect URI validation.', {
+    query: { ...validAuthorizeQuery, redirect_uri: '{{invalidRedirectUri}}' },
+  }),
+  tc(53, 'Sessions & Logout', 'Missing Session Path', 'GET', '/authorize', 'Missing session requires normal authentication path.', {
+    query: validAuthorizeQuery,
+  }),
+  tc(54, 'Sessions & Logout', 'Logout Active Session', 'POST', '/logout', 'Logout invalidates active session.', {
+    headers: { 'x-oidc-csrf-token': '{{csrfToken}}' },
+    body: { csrf_token: '{{csrfToken}}' },
+  }),
+  tc(55, 'Sessions & Logout', 'Idempotent Logout', 'POST', '/logout', 'Repeated logout is safe and idempotent.', {
+    body: {},
+  }),
+  tc(56, 'Sessions & Logout', 'Logout Blocks SSO Reuse', 'GET', '/authorize', 'Logged-out session cannot be reused for SSO.', {
+    query: validAuthorizeQuery,
+  }),
+  tc(57, 'Sessions & Logout', 'Logout Without Cookie', 'POST', '/logout', 'Missing session cookie is handled safely.', {
+    body: {},
+  }),
+  tc(58, 'Sessions & Logout', 'Logout Invalid CSRF', 'POST', '/logout', 'Invalid CSRF is rejected when CSRF is required.', {
+    headers: { 'x-oidc-csrf-token': 'invalid-csrf-token' },
+    body: { csrf_token: 'invalid-csrf-token' },
+  }),
+  tc(59, 'Sessions & Logout', 'Valid Post Logout Redirect', 'POST', '/logout', 'Valid post-logout redirect is accepted.', {
+    headers: { 'x-oidc-csrf-token': '{{csrfToken}}' },
+    body: {
+      client_id: '{{clientId}}',
+      post_logout_redirect_uri: '{{postLogoutRedirectUri}}',
+      state: '{{state}}',
+      csrf_token: '{{csrfToken}}',
+    },
+  }),
+  tc(60, 'Sessions & Logout', 'Invalid Post Logout Redirect', 'POST', '/logout', 'Invalid post-logout redirect is rejected.', {
+    body: {
+      client_id: '{{clientId}}',
+      post_logout_redirect_uri: '{{invalidRedirectUri}}',
+      state: '{{state}}',
+    },
+  }),
+  tc(61, 'Admin Users', 'Audit Event Security Action', 'POST', '/admin/users', 'Security-relevant admin action records audit event safely.', {
+    admin: true,
+    body: { email: '{{adminUserEmail}}', password: '{{userPassword}}', name: 'Audit User', email_verified: true },
+  }),
+  tc(62, 'Admin Users', 'Create Admin User', 'POST', '/admin/users', 'Admin-provisioned user is created safely.', {
+    admin: true,
+    body: { email: '{{adminUserEmail}}', password: '{{userPassword}}', name: 'Admin User', email_verified: true },
+  }),
+  tc(63, 'Admin Users', 'Duplicate Admin User', 'POST', '/admin/users', 'Duplicate admin-provisioned user is rejected.', {
+    admin: true,
+    body: { email: '{{adminUserEmail}}', password: '{{userPassword}}', name: 'Duplicate Admin User', email_verified: true },
+  }),
+  tc(64, 'Admin Users', 'Get Admin User View', 'GET', '/admin/users/{sub}', 'Bounded admin user view is returned without sensitive fields.', {
+    admin: true,
+    pathParams: { sub: '{{subject}}' },
+  }),
+  tc(65, 'Admin Users', 'Disable User', 'POST', '/admin/users/{sub}/disable', 'User is disabled safely without exposing sensitive fields.', {
+    admin: true,
+    pathParams: { sub: '{{subject}}' },
+  }),
+  tc(66, 'Admin Users', 'Enable User', 'POST', '/admin/users/{sub}/enable', 'User is enabled safely without exposing sensitive fields.', {
+    admin: true,
+    pathParams: { sub: '{{subject}}' },
+  }),
+  tc(67, 'Admin Users', 'Update Controlled Profile', 'PATCH', '/admin/users/{sub}/profile', 'Only approved profile fields are updated.', {
+    admin: true,
+    pathParams: { sub: '{{subject}}' },
+    body: { name: 'Updated API Explorer User', avatar_url: 'https://example.com/avatar.png' },
+  }),
+  tc(68, 'Admin Users', 'Reject Forbidden Profile Mutation', 'PATCH', '/admin/users/{sub}/profile', 'Forbidden user fields are rejected.', {
+    admin: true,
+    pathParams: { sub: '{{subject}}' },
+    body: { email: 'changed@example.com', password_hash: 'forbidden' },
+  }),
+  tc(69, 'Admin Users', 'Mark Email Verified', 'POST', '/admin/users/{sub}/email-verification/mark-verified', 'Admin override marks email as verified safely.', {
+    admin: true,
+    pathParams: { sub: '{{subject}}' },
+  }),
+  tc(70, 'Admin Clients', 'Create OIDC Client', 'POST', '/admin/clients', 'Client is created and one-time raw secret is returned without hash exposure.', {
+    admin: true,
+    body: clientCreateBody,
+  }),
+  tc(71, 'Admin Clients', 'Reject Client Secret Fields', 'POST', '/admin/clients', 'Supplied client id, secret, or secret hash is rejected.', {
+    admin: true,
+    body: { ...clientCreateBody, clientId: '{{clientId}}', clientSecret: 'forbidden', clientSecretHash: 'forbidden' },
+  }),
+  tc(72, 'Admin Clients', 'Get Client', 'GET', '/admin/clients/{clientId}', 'Client metadata is returned without raw secret or secret hash.', {
+    admin: true,
+    pathParams: { clientId: '{{clientId}}' },
+  }),
+  tc(73, 'Admin Clients', 'List Clients', 'GET', '/admin/clients', 'Client list does not expose secrets.', {
+    admin: true,
+  }),
+  tc(74, 'Admin Clients', 'Update Client Metadata', 'PATCH', '/admin/clients/{clientId}', 'Controlled mutable client metadata can be updated.', {
+    admin: true,
+    pathParams: { clientId: '{{clientId}}' },
+    body: clientUpdateBody,
+  }),
+  tc(75, 'Admin Clients', 'Reject Forbidden Client Update', 'PATCH', '/admin/clients/{clientId}', 'Forbidden client metadata mutation is rejected.', {
+    admin: true,
+    pathParams: { clientId: '{{clientId}}' },
+    body: { clientId: '{{invalidClientId}}', clientSecret: 'forbidden', clientSecretHash: 'forbidden' },
+  }),
+  tc(76, 'Admin Clients', 'Reject Wildcard Redirect URI', 'PATCH', '/admin/clients/{clientId}', 'Wildcard redirect URI is rejected.', {
+    admin: true,
+    pathParams: { clientId: '{{clientId}}' },
+    body: { redirectUris: ['https://*.example.com/callback'] },
+  }),
+  tc(77, 'Admin Clients', 'Reject Redirect Abuse', 'GET', '/authorize', 'Prefix or substring redirect URI abuse is rejected.', {
+    query: { ...validAuthorizeQuery, redirect_uri: 'http://localhost:5173/callback.evil.example' },
+  }),
+  tc(78, 'Admin Clients', 'Reject Unknown Grant Type', 'PATCH', '/admin/clients/{clientId}', 'Unknown grant type is rejected.', {
+    admin: true,
+    pathParams: { clientId: '{{clientId}}' },
+    body: { grantTypes: ['authorization_code', 'unknown_grant'] },
+  }),
+  tc(79, 'Admin Clients', 'Rotate Client Secret', 'POST', '/admin/clients/{clientId}/rotate-secret', 'New raw client secret is returned once without exposing hash.', {
+    admin: true,
+    pathParams: { clientId: '{{clientId}}' },
+  }),
+  tc(80, 'Admin Clients', 'Disable Client', 'POST', '/admin/clients/{clientId}/disable', 'Client is disabled and no longer validates as active.', {
+    admin: true,
+    pathParams: { clientId: '{{clientId}}' },
+  }),
+  tc(81, 'System & Security', 'Health Endpoint', 'GET', '/health', 'Health endpoint returns successful operational status.'),
+  tc(82, 'System & Security', 'Readiness Endpoint Healthy', 'GET', '/ready', 'Readiness endpoint returns healthy when dependencies are available.'),
+  tc(83, 'System & Security', 'Readiness Dependency Down', 'GET', '/ready', 'Dependency-down state is reported safely.'),
+  tc(84, 'System & Security', 'Metrics Endpoint', 'GET', '/metrics', 'Metrics endpoint returns safe aggregate metrics.'),
+  tc(85, 'System & Security', 'Correlation Header', 'GET', '/health', 'Request correlation header behavior is present.', {
+    headers: { 'x-correlation-id': '{{correlationId}}' },
+  }),
+  tc(86, 'System & Security', 'JWKS Endpoint', 'GET', '/jwks', 'JWKS endpoint returns public key set safely.'),
+  tc(87, 'System & Security', 'JWT Header Contains KID', 'POST', '/token', 'JWT header includes kid for key identification.', {
+    contentType: 'form',
+    body: tokenCodeBody,
+  }),
+])
 
 const defaultEnv = {
-  baseUrl: '/api',
+  baseUrl: 'http://localhost:3000',
   adminSub: 'admin-123',
   accessToken: '',
   idToken: '',
   refreshToken: '',
   clientId: 'etroy-web',
   clientSecret: '',
+  invalidClientId: 'invalid-client',
+  otherClientId: 'other-client',
   redirectUri: 'http://localhost:5173/callback',
   postLogoutRedirectUri: 'http://localhost:5173/logout/callback',
+  invalidRedirectUri: 'http://localhost:9999/callback',
   authorizationCode: '',
+  invalidAuthorizationCode: 'invalid-authorization-code',
   codeVerifier: 'change-me-code-verifier',
   codeChallenge: 'change-me-code-challenge',
+  interactionId: '',
   state: 'api-explorer-state',
   nonce: 'api-explorer-nonce',
   userEmail: 'user@example.com',
+  adminUserEmail: 'admin-user@example.com',
+  unknownEmail: 'unknown@example.com',
   userPassword: 'Password123!',
+  wrongPassword: 'WrongPassword123!',
+  newPassword: 'NewPassword123!',
   subject: 'user-sub',
+  verificationToken: '',
+  expiredVerificationToken: 'expired-verification-token',
+  passwordResetToken: '',
+  expiredPasswordResetToken: 'expired-password-reset-token',
+  invalidRefreshToken: 'invalid-refresh-token',
+  invalidJwt: 'invalid.jwt.value',
+  csrfToken: '',
+  correlationId: 'api-explorer-correlation-id',
 }
 
 const state = {
@@ -349,16 +454,33 @@ function cacheElements() {
     'refreshTokenInput',
     'clientIdInput',
     'clientSecretInput',
+    'invalidClientIdInput',
+    'otherClientIdInput',
     'redirectUriInput',
     'postLogoutRedirectUriInput',
+    'invalidRedirectUriInput',
     'authorizationCodeInput',
+    'invalidAuthorizationCodeInput',
     'codeVerifierInput',
     'codeChallengeInput',
+    'interactionIdInput',
     'stateInput',
     'nonceInput',
     'userEmailInput',
+    'adminUserEmailInput',
+    'unknownEmailInput',
     'userPasswordInput',
+    'wrongPasswordInput',
+    'newPasswordInput',
     'subjectInput',
+    'verificationTokenInput',
+    'expiredVerificationTokenInput',
+    'passwordResetTokenInput',
+    'expiredPasswordResetTokenInput',
+    'invalidRefreshTokenInput',
+    'invalidJwtInput',
+    'csrfTokenInput',
+    'correlationIdInput',
     'activeEndpointName',
     'activeEndpointDescription',
     'methodBadge',
@@ -441,16 +563,33 @@ function getEnvInputEntries() {
     ['refreshToken', elements.refreshTokenInput],
     ['clientId', elements.clientIdInput],
     ['clientSecret', elements.clientSecretInput],
+    ['invalidClientId', elements.invalidClientIdInput],
+    ['otherClientId', elements.otherClientIdInput],
     ['redirectUri', elements.redirectUriInput],
     ['postLogoutRedirectUri', elements.postLogoutRedirectUriInput],
+    ['invalidRedirectUri', elements.invalidRedirectUriInput],
     ['authorizationCode', elements.authorizationCodeInput],
+    ['invalidAuthorizationCode', elements.invalidAuthorizationCodeInput],
     ['codeVerifier', elements.codeVerifierInput],
     ['codeChallenge', elements.codeChallengeInput],
+    ['interactionId', elements.interactionIdInput],
     ['state', elements.stateInput],
     ['nonce', elements.nonceInput],
     ['userEmail', elements.userEmailInput],
+    ['adminUserEmail', elements.adminUserEmailInput],
+    ['unknownEmail', elements.unknownEmailInput],
     ['userPassword', elements.userPasswordInput],
+    ['wrongPassword', elements.wrongPasswordInput],
+    ['newPassword', elements.newPasswordInput],
     ['subject', elements.subjectInput],
+    ['verificationToken', elements.verificationTokenInput],
+    ['expiredVerificationToken', elements.expiredVerificationTokenInput],
+    ['passwordResetToken', elements.passwordResetTokenInput],
+    ['expiredPasswordResetToken', elements.expiredPasswordResetTokenInput],
+    ['invalidRefreshToken', elements.invalidRefreshTokenInput],
+    ['invalidJwt', elements.invalidJwtInput],
+    ['csrfToken', elements.csrfTokenInput],
+    ['correlationId', elements.correlationIdInput],
   ]
 }
 
@@ -520,12 +659,12 @@ function selectEndpoint(endpoint) {
   const hasBody = !['GET', 'HEAD'].includes(endpoint.method)
   elements.bodyGroup.hidden = !hasBody
   elements.requestBody.value = stringifyObject(endpoint.body || {})
-  elements.authorizeOpenBtn.hidden = endpoint.id !== 'authorize-code' && endpoint.id !== 'logout'
+  elements.authorizeOpenBtn.hidden = !(endpoint.method === 'GET' && endpoint.path === '/authorize')
   clearTransientButtonText()
 }
 
 function defaultHeaders(endpoint) {
-  const headers = {}
+  const headers = { ...(endpoint.headers || {}) }
 
   if (endpoint.admin) {
     headers['x-admin-sub'] = '{{adminSub}}'
@@ -609,6 +748,7 @@ function buildRequest() {
   const options = {
     method: endpoint.method,
     headers,
+    credentials: 'include',
   }
 
   if (!['GET', 'HEAD'].includes(endpoint.method)) {
